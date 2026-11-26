@@ -44,7 +44,7 @@ async function main() {
   assert.equal(Number(await provider.send('eth_chainId', [])), 84532);
   const forkBlock = await provider.getBlock('latest');
   const original = await provider.send('evm_snapshot', []);
-  const account = '0xfff0BF131DAEa9bA4e97829D2d3043aaef3213ff';
+  const account = await provider.getSigner(0).getAddress();
   const rows: Record<string, unknown>[] = [];
   try {
     await provider.send('anvil_setBlockTimestampInterval', [1]);

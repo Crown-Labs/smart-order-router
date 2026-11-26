@@ -41,7 +41,11 @@ async function main() {
     'Anvil required'
   );
   assert.equal((await provider.getNetwork()).chainId, 84532);
-  const account = '0xfff0BF131DAEa9bA4e97829D2d3043aaef3213ff';
+  const account = process.env.CHECK_ACCOUNT;
+  assert(
+    account && utils.isAddress(account),
+    'Set CHECK_ACCOUNT to a funded fork wallet'
+  );
   const original = await provider.send('evm_snapshot', []);
   try {
     await provider.send('anvil_impersonateAccount', [account]);

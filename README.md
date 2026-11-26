@@ -86,16 +86,17 @@ Build the sibling Universal Router with `make build`. Start a dedicated Anvil no
 anvil --fork-url "$JSON_RPC_PROVIDER_BASE_SEPOLIA" --chain-id 84532 --port 18546
 ```
 
-In another terminal:
+In another terminal, set the wallet holding the test underlyings:
 
 ```sh
+export CHECK_ACCOUNT="$ACCOUNT"
 npm run check:fork
 ```
 
 To check native input/output against an existing router on the local fork (8 cases covering USDC/USDT, both directions and both trade types):
 
 ```sh
-CHECK_NATIVE=true CHECK_REQUIRE_TOKENIZE=true CHECK_MAX_QUOTE_LOSS_BPS=500 CHECK_UNIVERSAL_ROUTER=0x02D353c5cA5e316bBd99FAC6a481eB8b778Ea67d npm run check:fork
+CHECK_NATIVE=true CHECK_REQUIRE_TOKENIZE=true CHECK_MAX_QUOTE_LOSS_BPS=500 CHECK_UNIVERSAL_ROUTER="$UNIVERSAL_ROUTER" npm run check:fork
 ```
 
 The check accepts only a localhost Anvil URL (`ANVIL_RPC_URL` can change the port), impersonates the configured funded test wallet locally, deploys the new router, and executes all six token directions with exact input/output through both direct and Universal Router paths. It checks real balances, input/output limits, cleared approvals, and EIP-170 size, then restores its snapshots. This is not a public-chain broadcast.
@@ -145,7 +146,7 @@ make test
 Set `RPC_BASE_SEPOLIA_FORK_URL` to your RPC in that shell. If the `deployer` keystore does not exist, create it once with `cast wallet import deployer --interactive`; enter the key at the hidden prompt, never in a command or this repository. Then:
 
 ```sh
-make deploy chain=base-sepolia sender=0xfff0BF131DAEa9bA4e97829D2d3043aaef3213ff
+make deploy chain=base-sepolia sender="$CHECK_ACCOUNT"
 make deploy chain=base-sepolia broadcast=true wallet=deployer
 make deploy-check chain=base-sepolia router=<new-universal-router-address>
 ```
