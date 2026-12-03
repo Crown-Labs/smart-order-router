@@ -130,6 +130,7 @@ export class V4PoolProvider
       'function totalSupply() view returns (uint256)',
       'function asset() view returns (address)',
       'function bank() view returns (address)',
+      'function pendingFeeShare() view returns (uint256)',
     ]);
     await Promise.all(
       KITTYCORN_BASE_SEPOLIA.tokens.map(async ({ underlying, tokenize }) => {
@@ -140,10 +141,16 @@ export class V4PoolProvider
           >({
             address: tokenize.address,
             contractInterface,
-            functionNames: ['totalAssets', 'totalSupply', 'asset', 'bank'],
+            functionNames: [
+              'totalAssets',
+              'totalSupply',
+              'asset',
+              'bank',
+              'pendingFeeShare',
+            ],
             providerConfig,
           });
-        if (results.length !== 4 || results.some((r) => !r.success))
+        if (results.length !== 5 || results.some((r) => !r.success))
           throw new Error('Cannot read Kittycorn ERC4626 reserve');
         const values = results.map((r) =>
           r.success ? r.result[0] : undefined
@@ -156,9 +163,12 @@ export class V4PoolProvider
         ) {
           throw new Error('Kittycorn Tokenize registration mismatch');
         }
-        // Tokenize uses OpenZeppelin's offset-zero virtual asset/share ratio.
+        // Match Tokenize previews, including unminted fee shares and the virtual unit.
         const assets = BigNumber.from(values[0]).add(1).toString();
-        const shares = BigNumber.from(values[1]).add(1).toString();
+        const shares = BigNumber.from(values[1])
+          .add(values[4]!)
+          .add(1)
+          .toString();
         const underlyingFirst = underlying.sortsBefore(tokenize);
         const sqrtPrice = encodeSqrtRatioX96(
           underlyingFirst ? shares : assets,

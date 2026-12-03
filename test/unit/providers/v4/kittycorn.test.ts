@@ -20,9 +20,10 @@ function setup() {
     return {
       results: [
         BigNumber.from(199),
-        BigNumber.from(99),
+        BigNumber.from(89),
         pair.underlying.address,
         config.bank,
+        BigNumber.from(10),
       ].map((value) => ({ success: true, result: [value] })),
     };
   });
@@ -37,7 +38,7 @@ function setup() {
 }
 
 describe('Kittycorn ERC4626 routing', () => {
-  it('uses virtual assets/shares and the correct direction, without changing real pool identities', async () => {
+  it('includes pending fee shares and virtual units in both conversion directions', async () => {
     const { provider, call } = setup();
     const pools = await provider.getPools([], { blockNumber: 100 });
     expect(pools.getAllPools()).toHaveLength(3);
@@ -49,6 +50,17 @@ describe('Kittycorn ERC4626 routing', () => {
       expect(pool.priceOf(pair.underlying).toSignificant(4)).toBe('0.5');
       expect(pool.priceOf(pair.tokenize).toSignificant(4)).toBe('2');
     }
+    expect(call).toHaveBeenCalledWith(
+      expect.objectContaining({
+        functionNames: [
+          'totalAssets',
+          'totalSupply',
+          'asset',
+          'bank',
+          'pendingFeeShare',
+        ],
+      })
+    );
     expect(
       call.mock.calls.every(([args]) => args.providerConfig.blockNumber === 100)
     ).toBe(true);
@@ -66,6 +78,7 @@ describe('Kittycorn ERC4626 routing', () => {
         BigNumber.from(0),
         config.bank,
         config.bank,
+        BigNumber.from(10),
       ].map((value) => ({ success: true, result: [value] })),
     }));
     await expect(provider.getPools([])).rejects.toThrow(
