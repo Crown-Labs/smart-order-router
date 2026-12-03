@@ -162,7 +162,7 @@ The SOR is an npm library: no smart contract is deployed from this repository. D
 Ethers v5 currently pins a vulnerable WebSocket dependency. Applications consuming these packages must put the following override in their **root** package.json (dependency-package overrides are ignored by npm):
 
 ```json
-{ "overrides": { "@ethersproject/providers": { "ws": "8.21.0" } } }
+{ "overrides": { "@ethersproject/providers": { "ws": "8.23.0" } } }
 ```
 
 Run `npm install` and `npm audit` after adding it. This repository already applies the override. A clean consumer install was checked with the same setting. It must remain until upstream Ethers v5 updates its pin or the integration migrates to a compatible replacement.
