@@ -153,7 +153,7 @@ make deploy-check chain=base-sepolia router=<new-universal-router-address>
 
 Replace the final placeholder with the printed deployed address. SDK versions are currently 2.0.1 and the corrected SOR release is 5.0.2; npm versions are immutable, so use a new version for a subsequent release. The publishing commands above publish real packages, while only the deployment command with `broadcast=true` sends a public transaction.
 
-Alternatively run **Release Kittycorn router** manually in GitHub Actions with `NPM_TOKEN` in the `npm-release` environment. Neither normal pushes nor `pack:release` publish anything.
+Alternatively run **Release Kittycorn router** manually in GitHub Actions with `NPM_TOKEN` in the `release` environment. Neither normal pushes nor `pack:release` publish anything.
 
 The SOR is an npm library: no smart contract is deployed from this repository. Deploy the new KittycornUniversalRouter using `make deploy chain=base-sepolia broadcast=true wallet=deployer` in `universal-router`, verify it with that repository's `make deploy-check`, and configure its address in the application. Existing Kittycorn Bank, Tokenize contracts, and LPs are reused.
 
