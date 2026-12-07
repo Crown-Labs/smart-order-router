@@ -1,10 +1,6 @@
-/** @type {import('@ts-jest/dist/types').InitialOptionsTsJest} */
+/** @type {import('jest').Config} */
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  moduleFileExtensions: ['js', 'jsx', 'ts', 'tsx', 'json', 'node', 'd.ts'],
-  /**
-   * @dev use this if we have multiple integration test files
-   */
-  // testEnvironment: "jest-environment-hardhat"
+  modulePathIgnorePatterns: ['<rootDir>/.packages/'],
 };

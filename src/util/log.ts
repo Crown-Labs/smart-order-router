@@ -1,6 +1,6 @@
 /* eslint-disable */
 
-import Logger from 'bunyan';
+import type Logger from 'bunyan';
 
 class NullLogger implements Logger {
   private ERROR_MESSAGE =

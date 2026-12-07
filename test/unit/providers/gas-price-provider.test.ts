@@ -1,6 +1,5 @@
 import { BigNumber } from '@ethersproject/bignumber';
 import axios from 'axios';
-import { mocked } from 'ts-jest/utils';
 import { ETHGasStationInfoProvider } from '../../../src/providers/eth-gas-station-info-gas-price-provider';
 
 jest.mock('axios');
@@ -8,7 +7,7 @@ jest.mock('axios');
 describe('gas price provider', () => {
   let ethGasStationInfo: ETHGasStationInfoProvider;
   beforeAll(() => {
-    mocked(axios.get).mockResolvedValue({
+    jest.mocked(axios.get).mockResolvedValue({
       data: {
         fast: 10000000,
         fastest: 10000000,
