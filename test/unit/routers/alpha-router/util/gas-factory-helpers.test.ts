@@ -101,7 +101,7 @@ describe('gas factory helpers tests', () => {
           1,
           mockPoolProvider as unknown as V3PoolProvider
         )
-      ).rejects.toThrowError(
+      ).rejects.toThrow(
         `Could not find a USD/${
           WRAPPED_NATIVE_CURRENCY[1]!.symbol
         } pool for computing gas costs.`
