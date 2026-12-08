@@ -17,20 +17,20 @@ describe('NodeJSCache', () => {
     expect(batchGet['key3']).toBeUndefined();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('set keys with ttl', async () => {
-    const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
+    const now = Date.UTC(2026, 0, 1);
+    jest.spyOn(Date, 'now').mockReturnValue(now);
 
     await Promise.all([
       cache.set('key1', 'value1', 600),
       cache.set('key2', 'value2', 10),
     ]);
 
-    // rounded milliseconds to seconds, so that the flaky test failure due to millisecond difference is avoided
-    expect(Math.floor((underlyingCache.getTtl('key1') ?? 0) / 1000)).toEqual(
-      currentEpochTimeInSeconds + 600
-    );
-    expect(Math.floor((underlyingCache.getTtl('key2') ?? 0) / 1000)).toEqual(
-      currentEpochTimeInSeconds + 10
-    );
+    expect(underlyingCache.getTtl('key1')).toEqual(now + 600 * 1000);
+    expect(underlyingCache.getTtl('key2')).toEqual(now + 10 * 1000);
   });
 });

@@ -27,7 +27,13 @@ describe('TokenPropertiesProvider', () => {
   const CACHE_KEY = (chainId: ChainId, address: string) =>
     `token-properties-${chainId}-${address}`;
 
-  beforeEach(async () => {
+  const now = Date.UTC(2026, 0, 1);
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    jest.spyOn(Date, 'now').mockReturnValue(now);
     mockTokenFeeFetcher = sinon.createStubInstance(OnChainTokenFeeFetcher);
 
     mockTokenFeeFetcher.fetchFees.callsFake(async (addresses) => {
@@ -59,7 +65,6 @@ describe('TokenPropertiesProvider', () => {
       );
 
       const token = USDC_MAINNET;
-      const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
 
       expect(
         await tokenPropertiesResultCache.get(
@@ -89,16 +94,11 @@ describe('TokenPropertiesProvider', () => {
         TokenValidationResult.FOT
       );
 
-      underlyingCache.getTtl(
-        CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-      );
       expect(
-        Math.floor(
-          (underlyingCache.getTtl(
-            CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-          ) ?? 0) / 1000
+        underlyingCache.getTtl(
+          CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
         )
-      ).toEqual(currentEpochTimeInSeconds + POSITIVE_CACHE_ENTRY_TTL);
+      ).toEqual(now + POSITIVE_CACHE_ENTRY_TTL * 1000);
     });
 
     it('succeeds to get token fee cache hit and second token fee fetcher call is skipped', async function () {
@@ -115,7 +115,6 @@ describe('TokenPropertiesProvider', () => {
       );
 
       const token = USDC_MAINNET;
-      const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
 
       expect(
         await tokenPropertiesResultCache.get(
@@ -153,16 +152,11 @@ describe('TokenPropertiesProvider', () => {
       );
       sinon.assert.calledOnce(mockTokenFeeFetcher.fetchFees);
 
-      underlyingCache.getTtl(
-        CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-      );
       expect(
-        Math.floor(
-          (underlyingCache.getTtl(
-            CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-          ) ?? 0) / 1000
+        underlyingCache.getTtl(
+          CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
         )
-      ).toEqual(currentEpochTimeInSeconds + POSITIVE_CACHE_ENTRY_TTL);
+      ).toEqual(now + POSITIVE_CACHE_ENTRY_TTL * 1000);
     });
 
     it('succeeds to get token allowlist with no on-chain calls nor caching', async function () {
@@ -220,7 +214,6 @@ describe('TokenPropertiesProvider', () => {
         tokenPropertiesResultCache,
         mockTokenFeeFetcher
       );
-      const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
 
       const token1 = new Token(
         1,
@@ -283,16 +276,11 @@ describe('TokenPropertiesProvider', () => {
           TokenValidationResult.FOT
         );
 
-        underlyingCache.getTtl(
-          CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-        );
         expect(
-          Math.floor(
-            (underlyingCache.getTtl(
-              CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-            ) ?? 0) / 1000
+          underlyingCache.getTtl(
+            CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
           )
-        ).toEqual(currentEpochTimeInSeconds + POSITIVE_CACHE_ENTRY_TTL);
+        ).toEqual(now + POSITIVE_CACHE_ENTRY_TTL * 1000);
       }
     });
 
@@ -308,7 +296,6 @@ describe('TokenPropertiesProvider', () => {
         tokenPropertiesResultCache,
         mockTokenFeeFetcher
       );
-      const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
 
       const token1 = new Token(
         1,
@@ -352,16 +339,11 @@ describe('TokenPropertiesProvider', () => {
         expect(cachedTokenProperties?.tokenFeeResult).toBeUndefined();
         expect(cachedTokenProperties?.tokenValidationResult).toBeUndefined();
 
-        underlyingCache.getTtl(
-          CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-        );
         expect(
-          Math.floor(
-            (underlyingCache.getTtl(
-              CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
-            ) ?? 0) / 1000
+          underlyingCache.getTtl(
+            CACHE_KEY(ChainId.MAINNET, token.address.toLowerCase())
           )
-        ).toEqual(currentEpochTimeInSeconds + NEGATIVE_CACHE_ENTRY_TTL);
+        ).toEqual(now + NEGATIVE_CACHE_ENTRY_TTL * 1000);
       }
     });
 
@@ -385,7 +367,6 @@ describe('TokenPropertiesProvider', () => {
         tokenPropertiesResultCache,
         tokenFeeFetcher
       );
-      const currentEpochTimeInSeconds = Math.floor(Date.now() / 1000);
 
       const tokens = [WETH9[ChainId.MAINNET]!, BITBOY];
 
@@ -431,31 +412,11 @@ describe('TokenPropertiesProvider', () => {
         TokenValidationResult.FOT
       );
 
-      underlyingCache.getTtl(
-        CACHE_KEY(ChainId.MAINNET, BITBOY.address.toLowerCase())
-      );
-
-      const ttlUpperBoundBuffer = 1; // in seconds
       expect(
-        Math.floor(
-          (underlyingCache.getTtl(
-            CACHE_KEY(ChainId.MAINNET, BITBOY.address.toLowerCase())
-          ) ?? 0) / 1000
+        underlyingCache.getTtl(
+          CACHE_KEY(ChainId.MAINNET, BITBOY.address.toLowerCase())
         )
-      ).toBeGreaterThanOrEqual(
-        currentEpochTimeInSeconds + POSITIVE_CACHE_ENTRY_TTL
-      );
-      expect(
-        Math.floor(
-          (underlyingCache.getTtl(
-            CACHE_KEY(ChainId.MAINNET, BITBOY.address.toLowerCase())
-          ) ?? 0) / 1000
-        )
-      ).toBeLessThanOrEqual(
-        currentEpochTimeInSeconds +
-          POSITIVE_CACHE_ENTRY_TTL +
-          ttlUpperBoundBuffer
-      );
+      ).toEqual(now + POSITIVE_CACHE_ENTRY_TTL * 1000);
     });
   });
 
