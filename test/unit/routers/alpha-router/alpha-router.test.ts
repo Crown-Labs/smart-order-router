@@ -3328,6 +3328,38 @@ describe('alpha router', () => {
       ).toBe(true);
     });
 
+    test.each([
+      [ChainId.BASE_SEPOLIA, HooksOptions.HOOKS_INCLUSIVE],
+      [ChainId.MAINNET, HooksOptions.NO_HOOKS],
+    ])(
+      'without a swap config, chain %s routes with %s',
+      async (chainId, expected) => {
+        const router = alphaRouter as any;
+        const originalChainId = router.chainId;
+        const seen = sinon
+          .stub(AlphaRouter, 'isAllowedToEnterCachedRoutes')
+          .throws(new Error('stop'));
+        const gasModels = sinon.stub(router, 'getGasModels').resolves({});
+        router.chainId = chainId;
+        try {
+          await expect(
+            alphaRouter.route(
+              CurrencyAmount.fromRawAmount(USDC, 10000),
+              WRAPPED_NATIVE_CURRENCY[1]!,
+              TradeType.EXACT_INPUT,
+              undefined,
+              { ...ROUTING_CONFIG, protocols: [Protocol.V4] }
+            )
+          ).rejects.toThrow('stop');
+          expect(seen.firstCall.args[1]).toBe(expected);
+        } finally {
+          gasModels.restore();
+          router.chainId = originalChainId;
+          seen.restore();
+        }
+      }
+    );
+
     test('returns correct values based on random percentage and swapRouter', () => {
       expect(
         AlphaRouter.isAllowedToEnterCachedRoutes(INTENT.QUOTE, undefined, true)
