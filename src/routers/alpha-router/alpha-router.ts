@@ -1560,7 +1560,11 @@ export class AlphaRouter
       );
 
     // If the requested protocols do not match the enabled protocols, we need to set the hooks options to NO_HOOKS.
-    if (!requestedProtocolsSet.has(Protocol.V4)) {
+    // Kittycorn routes through V4 alone, whichever protocols or swap config the caller names.
+    if (
+      this.chainId !== KITTYCORN_BASE_SEPOLIA.chainId &&
+      !requestedProtocolsSet.has(Protocol.V4)
+    ) {
       routingConfig.hooksOptions = HooksOptions.NO_HOOKS;
     }
 
