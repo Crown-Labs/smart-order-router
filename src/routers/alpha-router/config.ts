@@ -1,5 +1,6 @@
 import { ChainId } from '@kittycorn-labs/sdk-core';
 
+import { getKittycornDeployment } from '../../util/tokenize';
 import { AlphaRouterConfig, LowerCaseStringArray } from './alpha-router';
 
 export const DEFAULT_ROUTING_CONFIG_BY_CHAIN = (
@@ -50,7 +51,7 @@ export const DEFAULT_ROUTING_CONFIG_BY_CHAIN = (
         minSplits: 1,
         maxSplits: 7,
         distributionPercent: 10,
-        ...(chainId === ChainId.BASE_SEPOLIA
+        ...(getKittycornDeployment(chainId)
           ? { tokenizeRoutePercent: 5, maxTokenizeQuoteLossBps: 50 }
           : {}),
         forceCrossProtocol: false,

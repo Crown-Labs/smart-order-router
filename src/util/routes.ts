@@ -4,7 +4,7 @@ import { Pair } from '@kittycorn-labs/v2-sdk';
 import { Pool as V3Pool } from '@kittycorn-labs/v3-sdk';
 import {
   isTokenizeConversion,
-  KITTYCORN_BASE_SEPOLIA,
+  getKittycornDeployment,
   Pool as V4Pool,
 } from '@kittycorn-labs/v4-sdk';
 import _ from 'lodash';
@@ -181,7 +181,7 @@ export const isTokenizeRoute = (route: SupportedRoutes): boolean =>
     (pool) =>
       pool instanceof V4Pool &&
       !isTokenizeConversion(pool) &&
-      KITTYCORN_BASE_SEPOLIA.tokens.some(({ tokenize }) =>
-        pool.involvesToken(tokenize)
+      (getKittycornDeployment(pool.chainId)?.tokens ?? []).some(
+        ({ tokenize }) => pool.involvesToken(tokenize)
       )
   );

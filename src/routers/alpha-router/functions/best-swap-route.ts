@@ -1,4 +1,5 @@
 import { BigNumber } from '@ethersproject/bignumber';
+import { getKittycornDeployment } from '../../../util/tokenize';
 import { Protocol } from '@kittycorn-labs/router-sdk';
 import { ChainId, TradeType } from '@kittycorn-labs/sdk-core';
 import JSBI from 'jsbi';
@@ -111,10 +112,9 @@ export async function getBestSwapRoute(
     providerConfig
   );
   // Preserve bootstrap volume without deleting better quotes from the candidate set.
-  const minimum =
-    chainId === ChainId.BASE_SEPOLIA
-      ? routingConfig.tokenizeRoutePercent ?? 0
-      : 0;
+  const minimum = getKittycornDeployment(chainId)
+    ? routingConfig.tokenizeRoutePercent ?? 0
+    : 0;
   const lossBps = routingConfig.maxTokenizeQuoteLossBps ?? 50;
   if (
     !Number.isInteger(minimum) ||

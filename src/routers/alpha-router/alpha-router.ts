@@ -31,7 +31,7 @@ import JSBI from 'jsbi';
 import _ from 'lodash';
 import NodeCache from 'node-cache';
 import { getWrappedNativeCurrency } from '../../util/chains';
-import { KITTYCORN_BASE_SEPOLIA } from '../../util/tokenize';
+import { getKittycornDeployment } from '../../util/tokenize';
 
 import {
   CachedRoutes,
@@ -1020,7 +1020,7 @@ export class AlphaRouter
 
     this.v4PoolParams =
       v4PoolParams ?? getApplicableV4FeesTickspacingsHooks(chainId);
-    if (!v4SubgraphProvider && chainId === KITTYCORN_BASE_SEPOLIA.chainId) {
+    if (!v4SubgraphProvider && getKittycornDeployment(chainId)) {
       v4SubgraphProvider = new StaticV4SubgraphProvider(
         chainId,
         this.v4PoolProvider,
@@ -1356,8 +1356,8 @@ export class AlphaRouter
     // The Kittycorn action encoder only supports V4. Limit discovery before any
     // RPC calls instead of finding a V2/V3 winner that cannot be encoded.
     if (swapConfig?.type === SwapType.KITTYCORN) {
-      if (this.chainId !== KITTYCORN_BASE_SEPOLIA.chainId)
-        throw new Error('Kittycorn supports only Base Sepolia');
+      if (!getKittycornDeployment(this.chainId))
+        throw new Error('Kittycorn has no deployment on this chain');
       if (partialRoutingConfig.protocols?.some((p) => p !== Protocol.V4))
         throw new Error('Kittycorn requires V4 routes');
       partialRoutingConfig = {
@@ -1562,7 +1562,7 @@ export class AlphaRouter
     // If the requested protocols do not match the enabled protocols, we need to set the hooks options to NO_HOOKS.
     // Kittycorn routes through V4 alone, whichever protocols or swap config the caller names.
     if (
-      this.chainId !== KITTYCORN_BASE_SEPOLIA.chainId &&
+      !getKittycornDeployment(this.chainId) &&
       !requestedProtocolsSet.has(Protocol.V4)
     ) {
       routingConfig.hooksOptions = HooksOptions.NO_HOOKS;
@@ -3393,7 +3393,7 @@ export class AlphaRouter
     const sizes = new Set<number>([100]);
     for (let i = 1; i <= 100 / distributionPercent; i++)
       sizes.add(i * distributionPercent);
-    if (this.chainId === ChainId.BASE_SEPOLIA && tokenizeRoutePercent > 0) {
+    if (getKittycornDeployment(this.chainId) && tokenizeRoutePercent > 0) {
       sizes.add(tokenizeRoutePercent);
       if (tokenizeRoutePercent < 100) sizes.add(100 - tokenizeRoutePercent);
     }

@@ -5,7 +5,7 @@ import { Pool as V3Pool } from '@kittycorn-labs/v3-sdk';
 import { Pool as V4Pool } from '@kittycorn-labs/v4-sdk';
 import {
   isTokenizeConversion,
-  KITTYCORN_BASE_SEPOLIA,
+  getKittycornDeployment,
 } from '../../../util/tokenize';
 
 import {
@@ -41,7 +41,7 @@ export function computeAllV4Routes(
     filteredPools = pools.filter((pool) => pool.hooks === ADDRESS_ZERO);
   }
 
-  const kittycorn = currencyIn.chainId === KITTYCORN_BASE_SEPOLIA.chainId;
+  const kittycorn = !!getKittycornDeployment(currencyIn.chainId);
   return computeAllRoutes<V4Pool, V4Route, Currency>(
     kittycorn ? currencyIn.wrapped : currencyIn,
     kittycorn ? currencyOut.wrapped : currencyOut,

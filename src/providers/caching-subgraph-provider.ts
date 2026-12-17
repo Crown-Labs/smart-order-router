@@ -1,7 +1,7 @@
 import { Protocol } from '@kittycorn-labs/router-sdk';
 import { ChainId, Currency, Token } from '@kittycorn-labs/sdk-core';
 import _ from 'lodash';
-import { KITTYCORN_BASE_SEPOLIA } from '../util/tokenize';
+import { KITTYCORN_BASE, KITTYCORN_BASE_SEPOLIA } from '../util/tokenize';
 
 import { SubgraphPool } from '../routers/alpha-router/functions/get-candidate-pools';
 import { nativeOnChain, WRAPPED_NATIVE_CURRENCY } from '../util';
@@ -140,6 +140,7 @@ export const BASES_TO_CHECK_TRADES_AGAINST: ChainTokenList = {
     nativeOnChain(ChainId.BASE),
     WRAPPED_NATIVE_CURRENCY[ChainId.BASE]!,
     USDC_BASE,
+    ..._.flatMap(KITTYCORN_BASE.tokens, (t) => [t.underlying, t.tokenize]),
   ],
   [ChainId.ZORA]: [
     nativeOnChain(ChainId.ZORA),
