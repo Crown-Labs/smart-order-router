@@ -36,6 +36,7 @@ import {
 import { CurrencyAmount, getApplicableV3FeeAmounts, log } from '../util';
 
 import { opStackChains } from './l2FeeChains';
+import { getKittycornDeployment } from './tokenize';
 import { buildSwapMethodParameters, buildTrade } from './methodParameters';
 
 export async function getV2NativePool(
@@ -578,7 +579,9 @@ export const calculateL1GasFeesHelper = async (
   let mainnetGasUsed = BigNumber.from(0);
   let mainnetFeeInWei = BigNumber.from(0);
   let gasUsedL1OnL2 = BigNumber.from(0);
-  if (opStackChains.includes(chainId)) {
+  // A Kittycorn route is encoded by Kittycorn's own router, not by the Universal Router calldata this estimate
+  // builds, so its L1 data fee is left out, as it is on Base Sepolia.
+  if (opStackChains.includes(chainId) && !getKittycornDeployment(chainId)) {
     [mainnetGasUsed, mainnetFeeInWei] = await calculateOptimismToL1SecurityFee(
       route,
       swapOptions,

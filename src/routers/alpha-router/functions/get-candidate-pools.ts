@@ -5,7 +5,7 @@ import { FeeAmount } from '@kittycorn-labs/v3-sdk';
 import { DYNAMIC_FEE_FLAG } from '@kittycorn-labs/v4-sdk';
 import _ from 'lodash';
 import { getWrappedNativeCurrency } from '../../../util/chains';
-import { KITTYCORN_BASE_SEPOLIA } from '../../../util/tokenize';
+import { getKittycornDeployment } from '../../../util/tokenize';
 
 import {
   DAI_OPTIMISM_SEPOLIA,
@@ -503,7 +503,7 @@ export async function getV4CandidatePools({
   v4PoolParams = getApplicableV4FeesTickspacingsHooks(chainId),
 }: V4GetCandidatePoolsParams): Promise<V4CandidatePools> {
   // Kittycorn settles WETH; the Universal Router wraps/unwraps native endpoints.
-  if (chainId === KITTYCORN_BASE_SEPOLIA.chainId) {
+  if (getKittycornDeployment(chainId)) {
     currencyIn = currencyIn.wrapped;
     currencyOut = currencyOut.wrapped;
   }
@@ -900,10 +900,7 @@ export async function getV4CandidatePools({
 
   // Kittycorn top by tokenize pools
   const tokenizes =
-    (chainId === KITTYCORN_BASE_SEPOLIA.chainId
-      ? KITTYCORN_BASE_SEPOLIA.tokens
-      : []
-    ).map((base) => {
+    (getKittycornDeployment(chainId)?.tokens ?? []).map((base) => {
       return base.tokenize.address.toLocaleLowerCase();
     }) || [];
   const topByTokenize = _(subgraphPoolsSorted)

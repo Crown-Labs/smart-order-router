@@ -4,7 +4,7 @@ import { ChainId, Currency } from '@kittycorn-labs/sdk-core';
 import { encodeSqrtRatioX96, TickMath } from '@kittycorn-labs/v3-sdk';
 import { DYNAMIC_FEE_FLAG, Pool } from '@kittycorn-labs/v4-sdk';
 import retry, { Options as RetryOptions } from 'async-retry';
-import { getTokenizePairs, KITTYCORN_BASE_SEPOLIA } from '../../util/tokenize';
+import { getKittycornDeployment, getTokenizePairs } from '../../util/tokenize';
 
 import { StateView__factory } from '../../types/other/factories/StateView__factory';
 import { getAddress, log, STATE_VIEW_ADDRESSES } from '../../util';
@@ -112,7 +112,8 @@ export class V4PoolProvider
     providerConfig?: ProviderConfig
   ): Promise<V4PoolAccessor> {
     const conversionPairs = getTokenizePairs(this.chainId);
-    if (!conversionPairs.length)
+    const deployment = getKittycornDeployment(this.chainId);
+    if (!deployment || !conversionPairs.length)
       return super.getPoolsInternal(currencyPairs, providerConfig);
     const conversionIds = new Set(
       conversionPairs.map((p) => this.getPoolId(...p).poolId)
@@ -133,7 +134,7 @@ export class V4PoolProvider
       'function pendingFeeShare() view returns (uint256)',
     ]);
     await Promise.all(
-      KITTYCORN_BASE_SEPOLIA.tokens.map(async ({ underlying, tokenize }) => {
+      deployment.tokens.map(async ({ underlying, tokenize }) => {
         const { results } =
           await this.multicall2Provider.callMultipleFunctionsOnSameContract<
             undefined,
@@ -158,8 +159,7 @@ export class V4PoolProvider
         if (
           String(values[2]).toLowerCase() !==
             underlying.address.toLowerCase() ||
-          String(values[3]).toLowerCase() !==
-            KITTYCORN_BASE_SEPOLIA.bank.toLowerCase()
+          String(values[3]).toLowerCase() !== deployment.bank.toLowerCase()
         ) {
           throw new Error('Kittycorn Tokenize registration mismatch');
         }

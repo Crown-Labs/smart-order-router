@@ -8,7 +8,7 @@ import {
   WETH9 as WETH9_HELPER,
 } from '@kittycorn-labs/sdk-core';
 import { FACTORY_ADDRESS } from '@kittycorn-labs/v3-sdk';
-import { KITTYCORN_BASE_SEPOLIA } from './tokenize';
+import { KITTYCORN_BASE, KITTYCORN_BASE_SEPOLIA } from './tokenize';
 
 import { NETWORKS_WITH_SAME_UNISWAP_ADDRESSES } from './chains';
 
@@ -133,7 +133,8 @@ export const PROTOCOL_V4_QUOTER_ADDRESSES: AddressMap = {
   [ChainId.SEPOLIA]: CHAIN_TO_ADDRESSES_MAP[ChainId.SEPOLIA].v4QuoterAddress,
   [ChainId.ARBITRUM_ONE]:
     CHAIN_TO_ADDRESSES_MAP[ChainId.ARBITRUM_ONE].v4QuoterAddress,
-  [ChainId.BASE]: '0xe1a6c5803e3c44368b171bd680c7d32dfc92ca47',
+  // Kittycorn's quoter, which prices Tokenize conversion hops. Uniswap's own is 0xe1a6…ca47.
+  [ChainId.BASE]: KITTYCORN_BASE.quoter,
   [ChainId.POLYGON]: CHAIN_TO_ADDRESSES_MAP[ChainId.POLYGON].v4QuoterAddress,
   [ChainId.BNB]: CHAIN_TO_ADDRESSES_MAP[ChainId.BNB].v4QuoterAddress,
   [ChainId.AVALANCHE]:
