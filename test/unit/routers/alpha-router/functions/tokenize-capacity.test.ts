@@ -12,6 +12,7 @@ import { PortionProvider } from '../../../../../src/providers/portion-provider';
 import { V4PoolProvider } from '../../../../../src/providers/v4/pool-provider';
 import { DEFAULT_ROUTING_CONFIG_BY_CHAIN } from '../../../../../src/routers/alpha-router/config';
 import { getBestSwapRoute } from '../../../../../src/routers/alpha-router/functions/best-swap-route';
+import { fitsTokenizeCapacity } from '../../../../../src/routers/alpha-router/functions/tokenize-capacity';
 
 const [usdc, usdt] = config.tokens;
 const zero = '0x0000000000000000000000000000000000000000';
@@ -239,5 +240,66 @@ describe('Tokenize conversion capacity', () => {
       [T_USDC]: { deposit: String(TOTAL) },
     });
     expect(result!.deposited).toBeLessThan(TOTAL);
+  });
+
+  test.each([
+    ['withdrawal', TradeType.EXACT_INPUT, { [T_USDT]: { withdraw: '10150' } }],
+    ['deposit', TradeType.EXACT_OUTPUT, { [T_USDC]: { deposit: '9950' } }],
+  ])(
+    'keeps 1%% headroom on a quoted %s that slippage can raise (%s)',
+    async (_side, type, capacity) => {
+      const result = await route(type, capacity);
+      expect(result!.tokenizedPercent).toBeLessThan(100);
+    }
+  );
+
+  test('refuses a conversion edge built without a capacity read', async () => {
+    const { usdtEdge } = await conversions({});
+    const unread = new Pool(
+      usdc!.underlying,
+      usdc!.tokenize,
+      0,
+      1,
+      zero,
+      price,
+      '1000000',
+      0
+    );
+    const quote = (pools: Pool[]) =>
+      new V4RouteWithValidQuote({
+        route: new V4Route(pools, usdc!.underlying, usdt!.underlying),
+        percent: 100,
+        amount: CurrencyAmount.fromRawAmount(usdc!.underlying, 100),
+        rawQuote: BigNumber.from(100),
+        quoteToken: usdt!.underlying,
+        tradeType: TradeType.EXACT_INPUT,
+        sqrtPriceX96AfterList: [],
+        initializedTicksCrossedList: [],
+        quoterGasEstimate: BigNumber.from(0),
+        gasModel: {
+          estimateGasCost: () => ({
+            gasEstimate: BigNumber.from(0),
+            gasCostInToken: CurrencyAmount.fromRawAmount(usdt!.underlying, 0),
+            gasCostInUSD: CurrencyAmount.fromRawAmount(usdc!.underlying, 0),
+          }),
+        },
+        v4PoolProvider: new V4PoolProvider(84532, {} as IMulticallProvider),
+      });
+    const middle = new Pool(
+      usdc!.tokenize,
+      usdt!.tokenize,
+      100,
+      1,
+      zero,
+      price,
+      '1000000',
+      0
+    );
+    expect(
+      fitsTokenizeCapacity(
+        [quote([unread, middle, usdtEdge])],
+        TradeType.EXACT_INPUT
+      )
+    ).toBe(false);
   });
 });

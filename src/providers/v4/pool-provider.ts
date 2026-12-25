@@ -189,7 +189,8 @@ export class V4PoolProvider
               'maxWithdraw',
             ],
             // KittycornRouter mints conversion shares to the PoolManager. maxWithdraw also caps by the owner's
-            // balance, and a swap can only redeem shares it takes out of the PoolManager, so that cap never binds.
+            // balance, but a swap only redeems shares it takes out of the PoolManager, so that cap never rejects
+            // a swap that would execute.
             functionParams: [[], [], [], [], [], [poolManager], [poolManager]],
             providerConfig,
           });

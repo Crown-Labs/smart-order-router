@@ -1,5 +1,6 @@
 import { Protocol } from '@kittycorn-labs/router-sdk';
 import { Currency, CurrencyAmount, TradeType } from '@kittycorn-labs/sdk-core';
+import { isTokenizeConversion, Pool as V4Pool } from '@kittycorn-labs/v4-sdk';
 import JSBI from 'jsbi';
 
 import {
@@ -12,10 +13,13 @@ type Flow = {
   pool: TokenizeConversionPool;
   side: keyof TokenizeCapacity;
   underlying: JSBI;
+  quoted: boolean;
 };
 
 const BPS = JSBI.BigInt(10000);
 const ONE = JSBI.BigInt(1);
+// A quoted amount can still move by the swap's slippage before it reaches the vault.
+const QUOTED_MARGIN_BPS = JSBI.BigInt(100);
 
 function underlyingAmount(
   pool: TokenizeConversionPool,
@@ -43,39 +47,55 @@ function flows(route: RouteWithValidQuote, tradeType: TradeType): Flow[] {
       pool: first,
       side: input.wrapped.equals(first.underlying) ? 'deposit' : 'withdraw',
       underlying: underlyingAmount(first, input, amountIn),
+      quoted: !exactIn,
     });
   if (last instanceof TokenizeConversionPool && last !== first)
     result.push({
       pool: last,
       side: output.wrapped.equals(last.underlying) ? 'withdraw' : 'deposit',
       underlying: underlyingAmount(last, output, amountOut),
+      quoted: exactIn,
     });
   return result;
 }
 
 /**
  * True when the routes together stay inside every Tokenize vault's capacity. Splits share conversion edges,
- * so usage is summed per vault and side. Each sum keeps one raw unit plus one basis point of headroom,
- * because Tokenize.maxDeposit rounds through previewMint(convertToShares(amount)).
+ * so usage is summed per vault and side. Each sum keeps one raw unit of headroom plus 1 bps of the specified
+ * amount, because Tokenize.maxDeposit rounds through previewMint(convertToShares(amount)), or 1% of a quoted
+ * amount. A conversion edge built without a capacity read never fits.
  */
 export function fitsTokenizeCapacity(
   routes: RouteWithValidQuote[],
   tradeType: TradeType
 ): boolean {
-  const used = new Map<string, { limit: JSBI; sum: JSBI }>();
-  for (const route of routes)
-    for (const { pool, side, underlying } of flows(route, tradeType)) {
+  const needed = new Map<string, { limit: JSBI; sum: JSBI }>();
+  for (const route of routes) {
+    if (
+      route.protocol !== Protocol.V2 &&
+      route.route.pools.some(
+        (pool) =>
+          pool instanceof V4Pool &&
+          isTokenizeConversion(pool) &&
+          !(pool instanceof TokenizeConversionPool)
+      )
+    )
+      return false;
+    for (const { pool, side, underlying, quoted } of flows(route, tradeType)) {
       const key = `${pool.tokenize.address}:${side}`;
-      const entry = used.get(key) ?? {
+      const entry = needed.get(key) ?? {
         limit: pool.capacity[side],
-        sum: JSBI.BigInt(0),
+        sum: ONE,
       };
-      entry.sum = JSBI.add(entry.sum, underlying);
-      used.set(key, entry);
+      const margin = JSBI.divide(
+        JSBI.multiply(underlying, quoted ? QUOTED_MARGIN_BPS : ONE),
+        BPS
+      );
+      entry.sum = JSBI.add(entry.sum, JSBI.add(underlying, margin));
+      needed.set(key, entry);
     }
-  for (const { limit, sum } of used.values()) {
-    const needed = JSBI.add(JSBI.add(sum, JSBI.divide(sum, BPS)), ONE);
-    if (JSBI.greaterThan(needed, limit)) return false;
   }
+  for (const { limit, sum } of needed.values())
+    if (JSBI.greaterThan(sum, limit)) return false;
   return true;
 }

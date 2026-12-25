@@ -1,15 +1,15 @@
 import { CurrencyAmount, TradeType } from '@kittycorn-labs/sdk-core';
 import { encodeSqrtRatioX96 } from '@kittycorn-labs/v3-sdk';
-import {
-  getTokenizePairs,
-  KITTYCORN_BASE_SEPOLIA as config,
-  Pool,
-} from '@kittycorn-labs/v4-sdk';
+import { KITTYCORN_BASE_SEPOLIA as config, Pool } from '@kittycorn-labs/v4-sdk';
 import { BigNumber } from 'ethers';
+import JSBI from 'jsbi';
 import { V4Route, V4RouteWithValidQuote } from '../../../../../src';
 import { IMulticallProvider } from '../../../../../src/providers/multicall-provider';
 import { PortionProvider } from '../../../../../src/providers/portion-provider';
-import { V4PoolProvider } from '../../../../../src/providers/v4/pool-provider';
+import {
+  TokenizeConversionPool,
+  V4PoolProvider,
+} from '../../../../../src/providers/v4/pool-provider';
 import { DEFAULT_ROUTING_CONFIG_BY_CHAIN } from '../../../../../src/routers/alpha-router/config';
 import { getBestSwapRoute } from '../../../../../src/routers/alpha-router/functions/best-swap-route';
 import { isTokenizeRoute } from '../../../../../src/util/routes';
@@ -17,8 +17,13 @@ import { isTokenizeRoute } from '../../../../../src/util/routes';
 const [a, b] = config.tokens;
 const price = encodeSqrtRatioX96(1, 1);
 const zero = '0x0000000000000000000000000000000000000000';
-const conversions = getTokenizePairs(84532).map(
-  (p) => new Pool(...p, price, '1000000', 0)
+const ample = JSBI.BigInt('1000000000000');
+const conversions = config.tokens.map(
+  ({ underlying, tokenize }) =>
+    new TokenizeConversionPool(underlying, tokenize, price.toString(), {
+      deposit: ample,
+      withdraw: ample,
+    })
 );
 const plain = new V4Route(
   [new Pool(a!.underlying, b!.underlying, 100, 1, zero, price, '1000000', 0)],
