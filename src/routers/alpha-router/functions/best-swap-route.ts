@@ -27,6 +27,7 @@ import {
 import { SwapOptions } from '../../router';
 import { AlphaRouterConfig } from '../alpha-router';
 import { IGasModel, L1ToL2GasCosts, usdGasTokensByChain } from '../gas-models';
+import { fitsTokenizeCapacity } from './tokenize-capacity';
 
 import {
   RouteWithValidQuote,
@@ -249,13 +250,15 @@ export async function getBestSwapRouteBy(
   const percentToSortedQuotes = _.mapValues(
     percentToQuotes,
     (routeQuotes: RouteWithValidQuote[]) => {
-      return [...routeQuotes].sort((routeQuoteA, routeQuoteB) => {
-        if (routeType == TradeType.EXACT_INPUT) {
-          return by(routeQuoteA).greaterThan(by(routeQuoteB)) ? -1 : 1;
-        } else {
-          return by(routeQuoteA).lessThan(by(routeQuoteB)) ? -1 : 1;
-        }
-      });
+      return routeQuotes
+        .filter((route) => fitsTokenizeCapacity([route], routeType))
+        .sort((routeQuoteA, routeQuoteB) => {
+          if (routeType == TradeType.EXACT_INPUT) {
+            return by(routeQuoteA).greaterThan(by(routeQuoteB)) ? -1 : 1;
+          } else {
+            return by(routeQuoteA).lessThan(by(routeQuoteB)) ? -1 : 1;
+          }
+        });
     }
   );
 
@@ -429,13 +432,14 @@ export async function getBestSwapRouteBy(
 
         const candidateRoutesA = percentToSortedQuotes[percentA]!.filter(
           (route) =>
-            remainingPercent !== percentA ||
-            (tokenizePercent([...curRoutes, route]) >=
-              requiredTokenizePercent &&
-              (!policyQuoteLimit ||
-                withinPolicyBudget(
-                  sumFn([...curRoutes, route].map((leg) => leg.quote))
-                )))
+            fitsTokenizeCapacity([...curRoutes, route], routeType) &&
+            (remainingPercent !== percentA ||
+              (tokenizePercent([...curRoutes, route]) >=
+                requiredTokenizePercent &&
+                (!policyQuoteLimit ||
+                  withinPolicyBudget(
+                    sumFn([...curRoutes, route].map((leg) => leg.quote))
+                  ))))
         );
 
         // Find the best route in the complimentary percentage that doesn't re-use a pool already

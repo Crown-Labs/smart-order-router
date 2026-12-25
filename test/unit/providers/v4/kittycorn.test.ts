@@ -11,8 +11,13 @@ import NodeCache from 'node-cache';
 import { NodeJSCache } from '../../../../src/providers/cache-node';
 import { IMulticallProvider } from '../../../../src/providers/multicall-provider';
 import { CachingV4PoolProvider } from '../../../../src/providers/v4/caching-pool-provider';
-import { V4PoolProvider } from '../../../../src/providers/v4/pool-provider';
+import {
+  TokenizeConversionPool,
+  V4PoolProvider,
+} from '../../../../src/providers/v4/pool-provider';
 import { computeAllV4Routes } from '../../../../src/routers/alpha-router/functions/compute-all-routes';
+
+const POOL_MANAGER = '0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408';
 
 function setup() {
   const call = jest.fn(async ({ address }) => {
@@ -24,6 +29,8 @@ function setup() {
         pair.underlying.address,
         config.bank,
         BigNumber.from(10),
+        BigNumber.from(7),
+        BigNumber.from(8),
       ].map((value) => ({ success: true, result: [value] })),
     };
   });
@@ -49,6 +56,9 @@ describe('Kittycorn ERC4626 routing', () => {
       expect(isTokenizeConversion(pool)).toBe(true);
       expect(pool.priceOf(pair.underlying).toSignificant(4)).toBe('0.5');
       expect(pool.priceOf(pair.tokenize).toSignificant(4)).toBe('2');
+      expect(pool).toBeInstanceOf(TokenizeConversionPool);
+      const { deposit, withdraw } = (pool as TokenizeConversionPool).capacity;
+      expect([deposit.toString(), withdraw.toString()]).toEqual(['7', '8']);
     }
     expect(call).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -58,7 +68,10 @@ describe('Kittycorn ERC4626 routing', () => {
           'asset',
           'bank',
           'pendingFeeShare',
+          'maxDeposit',
+          'maxWithdraw',
         ],
+        functionParams: [[], [], [], [], [], [POOL_MANAGER], [POOL_MANAGER]],
       })
     );
     expect(
@@ -79,6 +92,8 @@ describe('Kittycorn ERC4626 routing', () => {
         config.bank,
         config.bank,
         BigNumber.from(10),
+        BigNumber.from(0),
+        BigNumber.from(0),
       ].map((value) => ({ success: true, result: [value] })),
     }));
     await expect(provider.getPools([])).rejects.toThrow(
