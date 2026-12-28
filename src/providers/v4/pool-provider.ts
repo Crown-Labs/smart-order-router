@@ -1,9 +1,16 @@
 import { Interface } from '@ethersproject/abi';
 import { BigNumber } from '@ethersproject/bignumber';
-import { ChainId, Currency } from '@kittycorn-labs/sdk-core';
+import {
+  ChainId,
+  CHAIN_TO_ADDRESSES_MAP,
+  Currency,
+  SupportedChainsType,
+  Token,
+} from '@kittycorn-labs/sdk-core';
 import { encodeSqrtRatioX96, TickMath } from '@kittycorn-labs/v3-sdk';
 import { DYNAMIC_FEE_FLAG, Pool } from '@kittycorn-labs/v4-sdk';
 import retry, { Options as RetryOptions } from 'async-retry';
+import JSBI from 'jsbi';
 import { getKittycornDeployment, getTokenizePairs } from '../../util/tokenize';
 
 import { StateView__factory } from '../../types/other/factories/StateView__factory';
@@ -46,6 +53,30 @@ export type V4PoolAccessor = {
   getPoolById: (poolId: string) => Pool | undefined;
   getAllPools: () => Pool[];
 };
+
+/** Raw underlying units a Tokenize vault accepts from, or pays out to, a swap right now. */
+export type TokenizeCapacity = { deposit: JSBI; withdraw: JSBI };
+
+/** An underlying <-> Tokenize conversion edge, priced at the vault rate and bounded by its capacity. */
+export class TokenizeConversionPool extends Pool {
+  constructor(
+    public readonly underlying: Token,
+    public readonly tokenize: Token,
+    sqrtPriceX96: string,
+    public readonly capacity: TokenizeCapacity
+  ) {
+    super(
+      underlying,
+      tokenize,
+      0,
+      1,
+      '0x0000000000000000000000000000000000000000',
+      sqrtPriceX96,
+      '1000000000000000000',
+      TickMath.getTickAtSqrtRatio(JSBI.BigInt(sqrtPriceX96))
+    );
+  }
+}
 
 export type V4PoolRetryOptions = RetryOptions;
 export type V4PoolConstruct = [Currency, Currency, number, number, string];
@@ -132,12 +163,18 @@ export class V4PoolProvider
       'function asset() view returns (address)',
       'function bank() view returns (address)',
       'function pendingFeeShare() view returns (uint256)',
+      'function maxDeposit(address) view returns (uint256)',
+      'function maxWithdraw(address) view returns (uint256)',
     ]);
+    const poolManager =
+      CHAIN_TO_ADDRESSES_MAP[this.chainId as SupportedChainsType]
+        ?.v4PoolManagerAddress;
+    if (!poolManager) throw new Error('Kittycorn chain has no PoolManager');
     await Promise.all(
       deployment.tokens.map(async ({ underlying, tokenize }) => {
         const { results } =
           await this.multicall2Provider.callMultipleFunctionsOnSameContract<
-            undefined,
+            string[],
             [BigNumber | string]
           >({
             address: tokenize.address,
@@ -148,10 +185,16 @@ export class V4PoolProvider
               'asset',
               'bank',
               'pendingFeeShare',
+              'maxDeposit',
+              'maxWithdraw',
             ],
+            // KittycornRouter mints conversion shares to the PoolManager. maxWithdraw also caps by the owner's
+            // balance, but a swap only redeems shares it takes out of the PoolManager, so that cap never rejects
+            // a swap that would execute.
+            functionParams: [[], [], [], [], [], [poolManager], [poolManager]],
             providerConfig,
           });
-        if (results.length !== 5 || results.some((r) => !r.success))
+        if (results.length !== 7 || results.some((r) => !r.success))
           throw new Error('Cannot read Kittycorn ERC4626 reserve');
         const values = results.map((r) =>
           r.success ? r.result[0] : undefined
@@ -174,15 +217,14 @@ export class V4PoolProvider
           underlyingFirst ? shares : assets,
           underlyingFirst ? assets : shares
         );
-        const pool = new Pool(
+        const pool = new TokenizeConversionPool(
           underlying,
           tokenize,
-          0,
-          1,
-          '0x0000000000000000000000000000000000000000',
-          sqrtPrice,
-          '1000000000000000000',
-          TickMath.getTickAtSqrtRatio(sqrtPrice)
+          sqrtPrice.toString(),
+          {
+            deposit: JSBI.BigInt(String(values[5])),
+            withdraw: JSBI.BigInt(String(values[6])),
+          }
         );
         pools[pool.poolId] = pool;
       })
